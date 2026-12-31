@@ -1,0 +1,15 @@
+{
+  "version": "3.35.0",
+  "shell": 1,
+  "notes": "Paste-a-link, M3U playlists and an XMLTV guide.",
+  "files": {
+    "app.js": {
+      "size": 829922,
+      "hash": "6bdd20ddabd19357"
+    },
+    "style.css": {
+      "size": 165715,
+      "hash": "ff2ee5f8b81757f4"
+    }
+  }
+}
