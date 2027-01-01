@@ -141,7 +141,7 @@
      On the TV, everything except caches is also copied to a file by the background service (outside the
      app's install folder), and restored automatically if the app ever starts with empty storage.
      "iptv.bk" marks storage that has been checked against the backup, so signing out never brings back an old sign-in. */
-  var APP_VERSION = '3.37.0';
+  var APP_VERSION = '3.37.1';
   // Tell the updater which web-core version is actually running now (this may be a downloaded one).
   try { if (window.VT_UPD) { VT_UPD.running = window.VT_RUNNING_OTA || APP_VERSION; } } catch (e) {}
   var BK = { on: false, timer: 0, status: 'off', at: 0 };
@@ -6243,34 +6243,68 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('in'); }); });
     setTimeout(function () { closeNote(id); }, 60000);
   }
-  ACT.prayCity = function (el) { setCfg('prayCountry', ''); setCfg('prayCity', el.getAttribute('data-v')); if (!CFG.prayMode || CFG.prayMode === 'off') setCfg('prayMode', 'note'); drawSettings(); var a = $('[data-act="prayCity"][data-v="' + CFG.prayCity + '"]'); if (a) a.focus(); prayMonth(new Date()); };
+  ACT.prayCity = function (el) { setCfg('prayCountry', ''); setCfg('prayCity', el.getAttribute('data-v')); setCfg('prayReloc', ''); if (!CFG.prayMode || CFG.prayMode === 'off') setCfg('prayMode', 'note'); drawSettings(); var a = $('[data-act="prayCity"][data-v="' + CFG.prayCity + '"]'); if (a) a.focus(); prayMonth(new Date()); };
   function prayCityErr(msg) { var e = $('#prayCityErr'); if (e) e.textContent = msg || ''; }
-  // Save a typed "City, Country", but only after the times actually come back — a wrong spelling keeps the old city.
+  // Edit distance (capped) — how far a typed word is from a city name we know, in English or Arabic.
+  function prayEd(a, b) {
+    a = String(a); b = String(b); var m = a.length, n = b.length;
+    if (!m) return n; if (!n) return m; if (Math.abs(m - n) > 4) return 9;
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= n; j++) prev[j] = j;
+    for (i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      for (j = 0; j <= n; j++) prev[j] = cur[j];
+    }
+    return prev[n];
+  }
+  // When a typed city isn't recognised, relocate to the nearest city we know in the same country: a near
+  // spelling (English or Arabic), or the single city we list for a one-city country. Several cities and no
+  // close match → null, so we keep the old city and ask them to pick one from the list.
+  function prayNearest(city, cc) {
+    var inCc = PRAY_CITIES.filter(function (c) { return c[1] === cc; });
+    if (!inCc.length) return null;
+    var key = String(city).toLowerCase().trim(), best = null, bd = 99;
+    inCc.forEach(function (c) { var d = Math.min(prayEd(key, c[0].toLowerCase()), prayEd(key, c[2])); if (d < bd) { bd = d; best = c; } });
+    if (best && bd <= 3) return best;
+    if (inCc.length === 1) return inCc[0];
+    return null;
+  }
+  // Save a typed "City, Country", but only after the times actually come back — a wrong spelling keeps the old
+  // city. If the service doesn't recognise the city but is reachable (confirmed with a control call to Riyadh),
+  // relocate to the nearest city we know in that country instead of failing.
   ACT.prayCitySet = function () {
     var el = $('#prayCityIn'); if (!el) return;
     var raw = String(el.value || '').trim();
-    var notFound = arOr('Couldn\'t find that city. Type it as City, Country — e.g. Cairo, Egypt.', 'ما حصّلنا هذه المدينة. اكتبها المدينة، الدولة — مثل Cairo, Egypt.');
+    var notFound = arOr('Couldn\'t find that city. Pick the nearest one from the list below.', 'ما حصّلنا هذه المدينة. اختر أقرب مدينة من القائمة بالأسفل.');
+    var noReach = arOr('Couldn\'t reach the prayer-time service. Try again in a moment.', 'تعذّر الوصول لخدمة الأوقات. حاول بعد لحظة.');
     // Split on a Western or Arabic comma; the last piece is the country.
     var parts = raw.split(/[,،]/).map(function (s) { return s.trim(); }).filter(Boolean);
     if (parts.length < 2) { prayCityErr(arOr('Add the country after a comma — e.g. Cairo, Egypt.', 'أضف الدولة بعد فاصلة — مثل Cairo, Egypt.')); return; }
     var country = parts.pop(), city = parts.join(', ');
-    if (!city) { prayCityErr(notFound); return; }
+    if (!city) { prayCityErr(arOr('Couldn\'t find that city. Type it as City, Country — e.g. Cairo, Egypt.', 'ما حصّلنا هذه المدينة. اكتبها المدينة، الدولة — مثل Cairo, Egypt.')); return; }
     prayCityErr(arOr('Checking…', 'جاري التحقق…'));
-    var cc = prayCountryCode(country);
-    var d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1;
-    var meth = PRAY_METHOD[cc] ? '&method=' + PRAY_METHOD[cc] : '';
-    fetchJson('https://api.aladhan.com/v1/calendarByCity/' + y + '/' + m + '?city=' + enc(city) + '&country=' + enc(cc) + meth + '&iso8601=true', 15000).then(function (j) {
-      var days = arr(j && j.data);
-      if (!days.length || !days[0].timings || !days[0].timings.Fajr) { prayCityErr(notFound); return; }
-      setCfg('prayCountry', cc);
-      setCfg('prayCity', city);
+    var cc = prayCountryCode(country), d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1;
+    function cal(c, co) {
+      var meth = PRAY_METHOD[co] ? '&method=' + PRAY_METHOD[co] : '';
+      return fetchJson('https://api.aladhan.com/v1/calendarByCity/' + y + '/' + m + '?city=' + enc(c) + '&country=' + enc(co) + meth + '&iso8601=true', 15000);
+    }
+    function ok(j) { var days = arr(j && j.data); return !!(days.length && days[0].timings && days[0].timings.Fajr); }
+    function saveCity(c, co, reloc) {
+      setCfg('prayCountry', co); setCfg('prayCity', c); setCfg('prayReloc', reloc || '');
       if (!CFG.prayMode || CFG.prayMode === 'off') setCfg('prayMode', 'note');
       drawSettings(); prayMonth(new Date());
-    }, function (e) {
-      // A server error (the city wasn't recognised) reads as "not found"; only a timeout/offline is a reach problem.
-      if (e && e.status) prayCityErr(notFound);
-      else prayCityErr(arOr('Couldn\'t reach the prayer-time service. Try again in a moment.', 'تعذّر الوصول لخدمة الأوقات. حاول بعد لحظة.'));
-    });
+    }
+    cal(city, cc).then(function (j) { if (ok(j)) saveCity(city, cc, ''); else relocate(); }, function () { relocate(); });
+    function relocate() {
+      // Tell "city not found" apart from an outage with a control call that is known good (Riyadh).
+      cal('Riyadh', 'SA').then(function (cj) {
+        if (!ok(cj)) { prayCityErr(noReach); return; }   // the service itself is down — keep the old city
+        var near = prayNearest(city, cc);
+        if (!near) { prayCityErr(notFound); return; }     // several cities, no close match — let them pick
+        saveCity(near[0], '', raw);                       // save as a preset (prayCountry='') for method + Arabic label
+      }, function () { prayCityErr(noReach); });
+    }
   };
   function praySettingsHTML() {
     var c = prayCity(), t = c ? prayDay(0) : null;
@@ -6289,6 +6323,8 @@
       '<label class="grow inp"><input class="f" id="prayCityIn" spellcheck="false" autocomplete="off"' + (IS_TV ? ' readonly' : '') + ' placeholder="' + esc(arOr('Type a city, then a comma and the country — e.g. Cairo, Egypt', 'اكتب المدينة ثم فاصلة والدولة — مثل Cairo, Egypt')) + '" value="' + esc(c && CFG.prayCountry ? c[0] + ', ' + c[1] : '') + '"></label>' +
       '<div class="f grow act" tabindex="0" data-act="prayCitySet"><span class="k" style="color:inherit"><b>' + arOr('Use this city', 'استخدم هذه المدينة') + '</b></span></div>' +
       '<div class="pf-err" id="prayCityErr"></div></div>' +
+      (CFG.prayReloc && c ? '<div class="gfoot">' + esc(arOr('Couldn\u2019t find \u201c' + CFG.prayReloc + '\u201d. Showing ' + c[0] + ', the closest city we have.',
+        '\u0645\u0627 \u062d\u0635\u0651\u0644\u0646\u0627 \u00ab' + CFG.prayReloc + '\u00bb. \u0646\u0639\u0631\u0636 ' + (c[2] || c[0]) + '\u060c \u0623\u0642\u0631\u0628 \u0645\u062f\u064a\u0646\u0629 \u0644\u062f\u064a\u0646\u0627.')) + '</div>' : '') +
       '<div class="gtitle">' + arOr('Or pick a city', 'أو اختر مدينة') + '</div><div class="group">' + PRAY_CITIES.map(function (x) {
         return '<div class="f grow" tabindex="0" data-act="prayCity" data-v="' + esc(x[0]) + '"><span class="k" style="color:inherit"><b>' + esc(arOr(x[0], x[2])) + '</b></span>' + (CFG.prayCity === x[0] ? '<span class="check">' + ICON.tick + '</span>' : '') + '</div>';
       }).join('') + '</div>' +
@@ -7080,6 +7116,12 @@
   }
   // The update log (Settings > About), newest first. After an update a note points to it once.
   var CHANGES = [
+    ['3.37.1', 'Small fixes: prayer times find the nearest city when yours isn\u2019t listed, the violet mark shows on the profiles screen, and the PC app has its own zoom.',
+      'إصلاحات صغيرة: مواقيت الصلاة تختار أقرب مدينة إذا ما كانت مدينتك في القائمة، والشعار البنفسجي يظهر في شاشة الملفات، وتكبير خاص بتطبيق الكمبيوتر.', [
+        ['Nearest city for prayer times', 'أقرب مدينة لمواقيت الصلاة', 'If the city you type isn\u2019t recognised, Vizta uses the closest city it knows in that country.', 'إذا ما تعرّف على المدينة اللي كتبتها، Vizta يستخدم أقرب مدينة يعرفها في نفس الدولة.'],
+        ['Violet mark on profiles', 'الشعار البنفسجي في الملفات', 'The \u201cWho\u2019s watching?\u201d screen shows the violet mark instead of the old one.', 'شاشة \u201cمين يشاهد؟\u201d صارت تعرض الشعار البنفسجي بدل القديم.'],
+        ['Zoom on the computer', 'التكبير على الكمبيوتر', 'On a computer, Ctrl with the scroll wheel or the +/- keys zooms the app with its own control, in place of the browser\u2019s.', 'على الكمبيوتر، Ctrl مع عجلة الماوس أو مفتاحي +/- يكبّر التطبيق بأداته الخاصة بدل أداة المتصفح.']
+      ]],
     ['3.37.0', 'Polish across the app: the violet look reaches every corner, rows are tidier, and a new tall layout on PC.',
       '\u0644\u0645\u0633\u0627\u062a \u0641\u064a \u0643\u0644 \u0645\u0643\u0627\u0646: \u0627\u0644\u0644\u0648\u0646 \u0627\u0644\u0628\u0646\u0641\u0633\u062c\u064a \u0648\u0635\u0644 \u0644\u0643\u0644 \u0632\u0627\u0648\u064a\u0629\u060c \u0627\u0644\u0635\u0641\u0648\u0641 \u0635\u0627\u0631\u062a \u0623\u0631\u062a\u0628\u060c \u0648\u062a\u062e\u0637\u064a\u0637 \u0637\u0648\u0644\u064a \u062c\u062f\u064a\u062f \u0639\u0644\u0649 \u0627\u0644\u0643\u0645\u0628\u064a\u0648\u062a\u0631.', [
         ['Violet everywhere', '\u0628\u0646\u0641\u0633\u062c\u064a \u0641\u064a \u0643\u0644 \u0645\u0643\u0627\u0646', 'The opening screen and the new-profile picture now match the violet look.', '\u0634\u0627\u0634\u0629 \u0627\u0644\u0628\u062f\u0627\u064a\u0629 \u0648\u0635\u0648\u0631\u0629 \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u062c\u062f\u064a\u062f \u0635\u0627\u0631\u062a \u0628\u0646\u0641\u0633 \u0627\u0644\u0644\u0648\u0646 \u0627\u0644\u0628\u0646\u0641\u0633\u062c\u064a.'],
@@ -10718,6 +10760,44 @@
     im.src = 'icon.png';
   }
 
+  // Older installed shells packaged a green brand mark (brand-blue.png) on the "Who's watching?" bar. The
+  // current build ships the violet logo-mark.png, so point that image at it from here too — this reaches
+  // apps updated over the air, where the packaged index.html (the shell) is not replaced by an update.
+  function fixBrandAssets() {
+    try { var im = document.querySelector('#profiles .pf-top img'); if (im && /brand-blue\.png/.test(im.getAttribute('src') || '')) im.src = 'logo-mark.png'; } catch (e) {}
+  }
+
+  /* ---------- Page zoom (Windows): a small Vizta zoom control in place of the browser's own grey one.
+     Ctrl + wheel, Ctrl +/- and Ctrl+0 change it; the level is remembered per device. We cancel the browser's
+     own zoom (preventDefault on a non-passive wheel listener and on the Ctrl +/-/0 keydown) and apply our own
+     CSS zoom instead, so only our themed control ever shows and the page never zooms twice. ---------- */
+  function pcZoomInit() {
+    if (!IS_PC) return;
+    var bar, valEl, hideT, f = Math.max(0.5, Math.min(2, +CFG.pcZoom || 1));
+    function render() { document.body.style.zoom = f === 1 ? '' : String(f); if (valEl) valEl.textContent = Math.round(f * 100) + '%'; }
+    function build() {
+      bar = document.createElement('div'); bar.id = 'zoombar';
+      bar.innerHTML = '<button type="button" data-z="out" aria-label="' + esc(arOr('Zoom out', 'تصغير')) + '">\u2212</button>' +
+        '<span id="zoomVal">100%</span>' +
+        '<button type="button" data-z="in" aria-label="' + esc(arOr('Zoom in', 'تكبير')) + '">+</button>' +
+        '<button type="button" data-z="reset" class="z-reset">' + esc(arOr('Reset', 'إعادة')) + '</button>';
+      document.documentElement.appendChild(bar);   // outside <body> so the control itself stays unscaled
+      valEl = bar.querySelector('#zoomVal');
+      bar.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('button') : null; if (!b) return; var z = b.getAttribute('data-z'); set(z === 'in' ? f + 0.1 : z === 'out' ? f - 0.1 : 1); });
+      bar.addEventListener('mouseenter', function () { clearTimeout(hideT); });
+      bar.addEventListener('mouseleave', function () { clearTimeout(hideT); hideT = setTimeout(function () { bar.classList.remove('show'); }, 1200); });
+    }
+    function show() { if (!bar) build(); render(); bar.classList.add('show'); clearTimeout(hideT); hideT = setTimeout(function () { bar.classList.remove('show'); }, 2200); }
+    function set(nf) { f = Math.max(0.5, Math.min(2, Math.round(nf * 10) / 10)); setCfg('pcZoom', f); show(); }
+    window.addEventListener('wheel', function (e) { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); set(f + (e.deltaY < 0 ? 0.1 : -0.1)); }, { passive: false });
+    window.addEventListener('keydown', function (e) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      if (e.key === '+' || e.key === '=' || e.keyCode === 187) { e.preventDefault(); set(f + 0.1); }
+      else if (e.key === '-' || e.key === '_' || e.keyCode === 189) { e.preventDefault(); set(f - 0.1); }
+      else if (e.key === '0' || e.keyCode === 48) { e.preventDefault(); set(1); }
+    }, true);
+    if (f !== 1) render();
+  }
 
   /* ---------- start ---------- */
   applyPerf();
@@ -10727,6 +10807,8 @@
     applyLook({ theme: themeRow(movedTo) ? movedTo : isKidsTheme(CFG.theme) ? 'kocean' : 'netflix' });
   }
   themeIcon();
+  fixBrandAssets();
+  pcZoomInit();
   startArabic();
   linkStart();
   backupStart(function () {

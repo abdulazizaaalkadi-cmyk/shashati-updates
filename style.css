@@ -1938,3 +1938,20 @@ body.easy .f:focus { outline-width: .25rem; }
 /* Who's watching in Arabic: the row runs right to left, so "more" is on the left */
 [dir="rtl"] .pf-list.more-end { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 6rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 6rem), transparent); }
 [dir="rtl"] .pf-list.more-start { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 6rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 6rem), transparent); }
+
+/* PC page-zoom control — a small, quiet pill shown only while the level is changing. Neutral chrome, the
+   theme accent only on the keyboard focus ring; the percentage is the one bright number. */
+#zoombar { position: fixed; left: 50%; bottom: 1.6rem; transform: translate(-50%, .6rem); z-index: 80;
+  display: flex; align-items: center; gap: .15rem; padding: .3rem .4rem;
+  font-family: var(--font); font-size: .95rem; color: var(--text2);
+  background: var(--card2); border: 1px solid rgba(255, 255, 255, .08); border-radius: .7rem;
+  box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .45); opacity: 0; pointer-events: none;
+  transition: opacity .16s var(--ease), transform .16s var(--ease); }
+#zoombar.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+#zoombar button { min-width: 2.2rem; height: 2.2rem; padding: 0 .5rem; font: inherit; line-height: 1;
+  color: var(--text2); background: transparent; border: 0; border-radius: .45rem; cursor: pointer;
+  transition: background .12s, color .12s; }
+#zoombar button:hover { color: var(--text); background: rgba(255, 255, 255, .07); }
+#zoombar button:focus-visible { outline: none; color: var(--text); box-shadow: 0 0 0 .15rem var(--red); }
+#zoombar #zoomVal { min-width: 3.2rem; padding: 0 .2rem; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+#zoombar .z-reset { color: var(--text3); }

@@ -1,15 +1,15 @@
 {
-  "version": "3.37.0",
+  "version": "3.37.1",
   "shell": 1,
-  "notes": "A violet refresh throughout, tidier rows, type-to-find your city, and a new tall layout on PC.",
+  "notes": "Small fixes: prayer times find the nearest city when yours isn\u2019t listed, the violet mark shows on the profiles screen, and the PC app has its own zoom.",
   "files": {
     "app.js": {
-      "size": 850791,
-      "hash": "100b2f389c952bb0"
+      "size": 857962,
+      "hash": "f643b59893353676"
     },
     "style.css": {
-      "size": 170229,
-      "hash": "19c0ce03bde7a8e3"
+      "size": 171634,
+      "hash": "4d579fe21848b3b2"
     }
   }
 }
