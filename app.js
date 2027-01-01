@@ -29,7 +29,7 @@
 
   var S = { server: '', user: '', pass: '', demo: false, src: '', m3uId: '', info: null, fmt: 'm3u8', formats: [], cache: {}, view: '', tok: 0, lists: {}, lastCat: {}, sort: {}, profile: null };
   var ACT = {};
-  var COLORS = ['#e50914', '#0071eb', '#f5c518', '#2fbf71', '#9b51e0', '#ff7a00', '#e91e8c', '#00b7c2'];
+  var COLORS = ['#7c5cff', '#e50914', '#0071eb', '#f5c518', '#2fbf71', '#9b51e0', '#ff7a00', '#e91e8c', '#00b7c2'];
 
   var ICON = {
     usb: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v14"/><circle cx="12" cy="19.5" r="1.8"/><path d="M12 13l-4-3V7M12 11l4-3V5"/><rect x="6.6" y="5" width="2.8" height="2.4" rx=".4"/><circle cx="16" cy="4.2" r="1.3"/></svg>',
@@ -89,12 +89,14 @@
   var BRAND = window.VT_BRAND || {};
   var APP = BRAND.name || 'Vulture TV', APP_AR = BRAND.nameAr || APP, PROV = BRAND.provider || 'Vulture TV', PROV_AR = BRAND.providerAr || PROV;
   var WORDMARK = BRAND.wordmark || APP.toUpperCase(), SHORT = BRAND.short || APP.split(' ')[0];
-  // The logo text: "Shashati | شاشتي" (English, a green bar, Arabic), as in the logo design; just the name if there's no Arabic form.
+  // The logo text: the name in IBM Plex Sans Arabic Bold ("Vizta"); with a distinct Arabic form it's "Vizta | <ar>" with a green bar between.
   function wordmarkHTML() {
     var e = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    return APP_AR && APP_AR !== APP ? '<span class="wm-en">' + e(WORDMARK) + '</span><i class="wm-bar"></i><span class="wm-ar" lang="ar">' + e(APP_AR) + '</span>' : e(WORDMARK);
+    var h = '<span class="wm-en">' + e(WORDMARK) + '</span>';
+    if (APP_AR && APP_AR !== APP) h += '<i class="wm-bar"></i><span class="wm-ar" lang="ar">' + e(APP_AR) + '</span>';
+    return h;
   }
-  try { document.title = APP; $$('.wordmark').forEach(function (el) { el.innerHTML = wordmarkHTML(); el.classList.toggle('duo', APP_AR !== APP); }); } catch (e) {}
+  try { document.title = APP; $$('.wordmark').forEach(function (el) { el.innerHTML = wordmarkHTML(); el.classList.add('duo'); }); } catch (e) {}
   // Dates follow the app language (Arabic month names, but ordinary 0-9 digits).
   var LOCALE = CFG.lang === 'ar' ? 'ar-u-nu-latn' : undefined;
   var QR_JS = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
@@ -139,7 +141,7 @@
      On the TV, everything except caches is also copied to a file by the background service (outside the
      app's install folder), and restored automatically if the app ever starts with empty storage.
      "iptv.bk" marks storage that has been checked against the backup, so signing out never brings back an old sign-in. */
-  var APP_VERSION = '3.35.0';
+  var APP_VERSION = '3.37.0';
   // Tell the updater which web-core version is actually running now (this may be a downloaded one).
   try { if (window.VT_UPD) { VT_UPD.running = window.VT_RUNNING_OTA || APP_VERSION; } } catch (e) {}
   var BK = { on: false, timer: 0, status: 'off', at: 0 };
@@ -1392,7 +1394,7 @@
     return p;
   }
   function avatarHTML(p, small) {
-    return '<div class="pav' + (small ? ' small' : '') + '" style="background:' + esc(p.color || COLORS[0]) + '">' +
+    return '<div class="pav' + (small ? ' small' : '') + '" style="background:linear-gradient(150deg, rgba(255,255,255,.2), rgba(0,0,0,.32)), ' + esc(p.color || COLORS[0]) + '">' +
       (p.img ? '<img class="pav-img' + (p.cut || isCutout(p.img) ? ' cut' : '') + '" src="' + esc(p.img) + '" alt="">' : FACE) +
       (p.kids && !small ? '<span class="pav-kids">KIDS</span>' : '') + (p.pin && !small ? '<span class="pav-lock">' + ICON.lock + '</span>' : '') + '</div>';
   }
@@ -1652,12 +1654,12 @@
     $('#pfBox').innerHTML = '<h1>' + (isNew ? 'Add Profile' : 'Edit Profile') + '</h1>' +
       '<div class="pf-editor"><button class="f pf-change" data-act="pfIcon" title="Change icon">' + avatarHTML({ color: e.color, img: e.img }) +
       '<span class="pf-change-lbl">' + ICON.pencil + 'Change icon</span></button><div class="pf-form">' +
-      '<input class="f pf-input" id="pfName" maxlength="20" placeholder="Name" spellcheck="false" value="' + esc(e.name) + '">' +
+      '<input class="f pf-input" id="pfName" maxlength="20" placeholder="Name" spellcheck="false" autocomplete="off" autocorrect="off" value="' + esc(e.name) + '">' +
       '<div class="lbl">Background colour</div><div class="swatches">' + COLORS.map(function (c) {
         return '<button class="f sw' + (c === e.color ? ' on' : '') + '" data-act="pfColor" data-c="' + c + '" style="background:' + c + '" title="Choose colour"></button>';
       }).join('') + '</div>' +
       '<div class="pf-opt f" tabindex="0" data-act="pfKids"><div><b>Kids profile</b><span>Only shows children\'s movies, shows and channels.</span></div><span class="switch' + (e.kids ? ' on' : '') + '"></span></div>' +
-      '<div class="lbl">Profile lock (PIN)</div><input class="f pf-input pf-pin" id="pfPin" maxlength="4" inputmode="numeric" type="password" placeholder="No lock: type 4 numbers to add one" value="' + esc(e.pin || '') + '">' +
+      '<div class="lbl">Profile lock (PIN)</div><input class="f pf-input pf-pin" id="pfPin" maxlength="4" inputmode="numeric" type="text" autocomplete="off" placeholder="No lock: type 4 numbers to add one" value="' + esc(e.pin || '') + '">' +
       '<div class="pf-err" id="pfErr"></div></div></div>' +
       '<div class="pf-actions"><button class="f btn white" data-act="pfSave">Save</button><button class="f btn outline" data-act="pfCancel">Cancel</button>' +
       (!isNew && list.length > 1 ? '<button class="f btn outline" data-act="pfDelete">' + (PF.delArm ? 'Press again to delete' : 'Delete Profile') + '</button>' : '') + '</div>';
@@ -1805,7 +1807,7 @@
   // A locked profile asks for its PIN before it can be changed (picture, name, kids, PIN or deleting it).
   ACT.pfEdit = function (el, l, i) { var p = getProfiles()[i]; if (p && p.pin) { PF.mode = 'pin'; PF.pinFor = p; PF.pinVal = ''; PF.pinPurpose = 'edit'; PF.editI = i; renderPin(); return; } pfEditOpen(i); };
   function pfEditOpen(i) { var p = getProfiles()[i]; PF.mode = 'edit'; PF.delArm = false; PF.edit = { i: i, name: p.name, color: p.color, img: p.img || '', cut: !!p.cut, kids: !!p.kids, pin: p.pin || '' }; renderProfiles(); $('#pfName').focus(); };
-  ACT.pfAdd = function () { var n = getProfiles().length; PF.mode = 'edit'; PF.delArm = false; PF.edit = { i: -1, name: '', color: COLORS[n % COLORS.length], img: '', kids: false, pin: '' }; renderProfiles(); $('#pfName').focus(); };
+  ACT.pfAdd = function () { PF.mode = 'edit'; PF.delArm = false; PF.edit = { i: -1, name: '', color: COLORS[0], img: '', kids: false, pin: '' }; renderProfiles(); $('#pfName').focus(); };
   function keepEdits() { PF.edit.name = $('#pfName').value; var pin = $('#pfPin'); if (pin) PF.edit.pin = pin.value; }
   ACT.pfIcon = function () {
     keepEdits();
@@ -6155,25 +6157,40 @@
     ['Qassim', 'SA', 'القصيم'], ['Abha', 'SA', 'أبها'], ['Kuwait City', 'KW', 'الكويت'], ['Doha', 'QA', 'الدوحة'], ['Dubai', 'AE', 'دبي'], ['Abu Dhabi', 'AE', 'أبوظبي'],
     ['Sharjah', 'AE', 'الشارقة'], ['Manama', 'BH', 'المنامة'], ['Muscat', 'OM', 'مسقط']];
   var PRAY_METHOD = { SA: 4, KW: 9, QA: 10, AE: 16, BH: 8, OM: 8 };
+  // Country names people may type (English + Arabic) → ISO code, so a typed "Khobar, Saudi Arabia" still gets
+  // the country's official method. Other countries fall through and AlAdhan picks its own sensible default.
+  var PRAY_COUNTRY_ALIAS = { 'saudi arabia': 'SA', 'saudi': 'SA', 'ksa': 'SA', 'السعودية': 'SA', 'المملكة العربية السعودية': 'SA',
+    'kuwait': 'KW', 'الكويت': 'KW', 'qatar': 'QA', 'قطر': 'QA', 'uae': 'AE', 'u.a.e': 'AE', 'united arab emirates': 'AE', 'الامارات': 'AE', 'الإمارات': 'AE',
+    'bahrain': 'BH', 'البحرين': 'BH', 'oman': 'OM', 'عمان': 'OM', 'سلطنة عمان': 'OM' };
+  function prayCountryCode(country) { var k = String(country || '').toLowerCase().trim(); return PRAY_COUNTRY_ALIAS[k] || (country.length === 2 ? country.toUpperCase() : country); }
   var PRAY_NAMES = [['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
   var PRAY = { mem: {}, busy: {}, done: {} };
-  function prayCity() { return PRAY_CITIES.filter(function (c) { return c[0] === CFG.prayCity; })[0] || null; }
+  function prayPreset() { return PRAY_CITIES.filter(function (c) { return c[0] === CFG.prayCity; })[0] || null; }
+  // The chosen city as [city, country, label]. A preset resolves its country and Arabic name; a typed
+  // "City, Country" keeps exactly what was saved (CFG.prayCity + CFG.prayCountry).
+  function prayCity() {
+    if (!CFG.prayCity) return null;
+    if (!CFG.prayCountry) { var p = prayPreset(); if (p) return p; }  // a typed country always wins over a same-named preset
+    return [CFG.prayCity, CFG.prayCountry || '', CFG.prayCity];
+  }
   function prayDayKey(d) { return pad2(d.getDate()) + '-' + pad2(d.getMonth() + 1) + '-' + d.getFullYear(); }
   // The month's days for the city: [{d: 'DD-MM-YYYY', t: {Fajr: ms, …, Imsak}, hm: hijri month, hd: hijri day}], or null while loading.
   function prayMonth(d) {
     var c = prayCity(); if (!c) return null;
-    var y = d.getFullYear(), m = d.getMonth() + 1, ck = 'pray.' + c[0] + '.' + y + '-' + m;
+    var y = d.getFullYear(), m = d.getMonth() + 1, ck = 'pray.' + c[0] + '|' + (c[1] || '') + '.' + y + '-' + m;
     if (PRAY.mem[ck]) return PRAY.mem[ck];
     var saved = load(ck, null); if (saved) return (PRAY.mem[ck] = saved);
     if (PRAY.busy[ck] && Date.now() - PRAY.busy[ck] < 10 * 60000) return null;
     PRAY.busy[ck] = Date.now();
-    fetchJson('https://api.aladhan.com/v1/calendarByCity/' + y + '/' + m + '?city=' + enc(c[0]) + '&country=' + c[1] + '&method=' + PRAY_METHOD[c[1]], 15000).then(function (j) {
+    var meth = PRAY_METHOD[c[1]] ? '&method=' + PRAY_METHOD[c[1]] : '';
+    fetchJson('https://api.aladhan.com/v1/calendarByCity/' + y + '/' + m + '?city=' + enc(c[0]) + '&country=' + enc(c[1] || '') + meth + '&iso8601=true', 15000).then(function (j) {
       var days = arr(j && j.data).map(function (x) {
-        var g = String(x.date.gregorian.date).split('-'), t = {};
+        var t = {};
+        // iso8601=true gives each time as e.g. "2027-01-01T05:14:00+03:00" — a full timestamp with the city's own
+        // offset, so Date.parse lands on the exact UTC instant for any city (no fragile offset regex).
         PRAY_NAMES.concat([['Imsak', '']]).forEach(function (p) {
-          var mm = /(\d\d):(\d\d)\s*\(([+-])(\d\d)(\d\d)?\)/.exec(x.timings[p[0]] || ''); if (!mm) return;
-          var off = (mm[3] === '-' ? -1 : 1) * (+mm[4] * 60 + +(mm[5] || 0));
-          t[p[0]] = Date.UTC(+g[2], +g[1] - 1, +g[0], +mm[1], +mm[2]) - off * 60000;
+          var ms = Date.parse(String(x.timings[p[0]] || '').replace(/\s*\(.*\)\s*$/, ''));
+          if (!isNaN(ms)) t[p[0]] = ms;
         });
         return { d: x.date.gregorian.date, t: t, hm: +x.date.hijri.month.number, hd: +x.date.hijri.day };
       });
@@ -6226,7 +6243,35 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('in'); }); });
     setTimeout(function () { closeNote(id); }, 60000);
   }
-  ACT.prayCity = function (el) { setCfg('prayCity', el.getAttribute('data-v')); if (!CFG.prayMode || CFG.prayMode === 'off') setCfg('prayMode', 'note'); drawSettings(); var a = $('[data-act="prayCity"][data-v="' + CFG.prayCity + '"]'); if (a) a.focus(); prayMonth(new Date()); };
+  ACT.prayCity = function (el) { setCfg('prayCountry', ''); setCfg('prayCity', el.getAttribute('data-v')); if (!CFG.prayMode || CFG.prayMode === 'off') setCfg('prayMode', 'note'); drawSettings(); var a = $('[data-act="prayCity"][data-v="' + CFG.prayCity + '"]'); if (a) a.focus(); prayMonth(new Date()); };
+  function prayCityErr(msg) { var e = $('#prayCityErr'); if (e) e.textContent = msg || ''; }
+  // Save a typed "City, Country", but only after the times actually come back — a wrong spelling keeps the old city.
+  ACT.prayCitySet = function () {
+    var el = $('#prayCityIn'); if (!el) return;
+    var raw = String(el.value || '').trim();
+    var notFound = arOr('Couldn\'t find that city. Type it as City, Country — e.g. Cairo, Egypt.', 'ما حصّلنا هذه المدينة. اكتبها المدينة، الدولة — مثل Cairo, Egypt.');
+    // Split on a Western or Arabic comma; the last piece is the country.
+    var parts = raw.split(/[,،]/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (parts.length < 2) { prayCityErr(arOr('Add the country after a comma — e.g. Cairo, Egypt.', 'أضف الدولة بعد فاصلة — مثل Cairo, Egypt.')); return; }
+    var country = parts.pop(), city = parts.join(', ');
+    if (!city) { prayCityErr(notFound); return; }
+    prayCityErr(arOr('Checking…', 'جاري التحقق…'));
+    var cc = prayCountryCode(country);
+    var d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1;
+    var meth = PRAY_METHOD[cc] ? '&method=' + PRAY_METHOD[cc] : '';
+    fetchJson('https://api.aladhan.com/v1/calendarByCity/' + y + '/' + m + '?city=' + enc(city) + '&country=' + enc(cc) + meth + '&iso8601=true', 15000).then(function (j) {
+      var days = arr(j && j.data);
+      if (!days.length || !days[0].timings || !days[0].timings.Fajr) { prayCityErr(notFound); return; }
+      setCfg('prayCountry', cc);
+      setCfg('prayCity', city);
+      if (!CFG.prayMode || CFG.prayMode === 'off') setCfg('prayMode', 'note');
+      drawSettings(); prayMonth(new Date());
+    }, function (e) {
+      // A server error (the city wasn't recognised) reads as "not found"; only a timeout/offline is a reach problem.
+      if (e && e.status) prayCityErr(notFound);
+      else prayCityErr(arOr('Couldn\'t reach the prayer-time service. Try again in a moment.', 'تعذّر الوصول لخدمة الأوقات. حاول بعد لحظة.'));
+    });
+  };
   function praySettingsHTML() {
     var c = prayCity(), t = c ? prayDay(0) : null;
     var row = function (v, label, sub) {
@@ -6240,7 +6285,11 @@
       (t ? '<div class="gtitle">' + arOr('Today in ', 'اليوم في ') + esc(arOr(c[0], c[2])) + '</div><div class="group pray-today">' + PRAY_NAMES.map(function (p) {
         return '<div class="grow"><span class="k">' + esc(arOr(p[0], p[1])) + '</span><span class="v">' + (t.t[p[0]] ? clock12(new Date(t.t[p[0]])) : '—') + '</span></div>';
       }).join('') + '</div>' : c ? '<div class="gfoot">' + arOr('Getting the times…', 'جاري جلب الأوقات…') + '</div>' : '') +
-      '<div class="gtitle">' + arOr('Your city', 'مدينتك') + '</div><div class="group">' + PRAY_CITIES.map(function (x) {
+      '<div class="gtitle">' + arOr('Your city', 'مدينتك') + '</div><div class="group">' +
+      '<label class="grow inp"><input class="f" id="prayCityIn" spellcheck="false" autocomplete="off"' + (IS_TV ? ' readonly' : '') + ' placeholder="' + esc(arOr('Type a city, then a comma and the country — e.g. Cairo, Egypt', 'اكتب المدينة ثم فاصلة والدولة — مثل Cairo, Egypt')) + '" value="' + esc(c && CFG.prayCountry ? c[0] + ', ' + c[1] : '') + '"></label>' +
+      '<div class="f grow act" tabindex="0" data-act="prayCitySet"><span class="k" style="color:inherit"><b>' + arOr('Use this city', 'استخدم هذه المدينة') + '</b></span></div>' +
+      '<div class="pf-err" id="prayCityErr"></div></div>' +
+      '<div class="gtitle">' + arOr('Or pick a city', 'أو اختر مدينة') + '</div><div class="group">' + PRAY_CITIES.map(function (x) {
         return '<div class="f grow" tabindex="0" data-act="prayCity" data-v="' + esc(x[0]) + '"><span class="k" style="color:inherit"><b>' + esc(arOr(x[0], x[2])) + '</b></span>' + (CFG.prayCity === x[0] ? '<span class="check">' + ICON.tick + '</span>' : '') + '</div>';
       }).join('') + '</div>' +
       '<div class="gfoot">' + arOr('Times use your country\'s official method (Umm al-Qura in Saudi Arabia). In Ramadan, Who\'s watching shows the time to iftar and suhoor, and Home gets a Ramadan Series row.',
@@ -6366,7 +6415,7 @@
       }, 350);
     });
   };
-  /* ---------- "Your Year on Shashati": a cheeky look back at the year, per profile ----------
+  /* ---------- "Your Year on Vizta": a cheeky look back at the year, per profile ----------
      Counted while something plays (every 30 s, picture on screen, not paused): stats.<acct>.<year> =
      { min, n plays, since, t: { key: [kind, name, min, poster, episodes] }, h: minutes by hour, w: by weekday, d: by day "MM-DD" }. */
   var STAT = { last: null };
@@ -6538,7 +6587,7 @@
   }
   function yrClose() { yraStop(); YR.open = false; var el = $('#yr'); if (el) { el.hidden = true; el.innerHTML = ''; } }
   function yrQA(sel) { return [].slice.call(document.querySelectorAll(sel)); }
-  /* ---------- Sound for "Your Year": the Shashati slides play our own Light Steps sound (yr-bed.aac loops quietly,
+  /* ---------- Sound for "Your Year": the Vizta slides play our own Light Steps sound (yr-bed.aac loops quietly,
      yr-hit.aac on each slide change, yr-end.aac = the brand sting on the last slide). A show's or film's slide plays
      its own theme from YouTube (found once, then remembered in iptv.yrTheme); the top-list slide plays a few seconds
      of each title's theme in turn. Nothing found, no key, no internet: our own sound plays instead.
@@ -6720,7 +6769,7 @@
   var THEMES = [
     // Plain colour schemes in the style of the big streaming apps (no names or logos of theirs).
     // [id, name, description, background, accent, logo colour]. The logo mark and the name's bar follow the accent.
-    ['vblue', SHORT + ' Green', 'The original green ' + SHORT + ' look', '#07140d', '#22c35e'],
+    ['vblue', SHORT + ' Violet', 'The signature violet ' + SHORT + ' look', '#0c0a12', '#7c5cff'],
     ['netflix', 'Crimson Night', 'Bold red on deep black', '#141414', '#e50914', '#e50914'],
     ['shahid', 'Emerald Night', 'Fresh green on midnight blue', '#0c1419', '#1fc979', '#1fc979'],
     ['disney', 'Royal Blue', 'Bright blue on deep navy', '#0d1226', '#2f7bff', '#2f7bff'],
@@ -6797,13 +6846,13 @@
     if (t && t[5]) { v['--logo-filter'] = birdFilter(t[5]); v['--logo-red'] = t[5]; v['--mark-filter'] = markFilter(t[5]); v['--mark-color'] = t[5]; }
     return v;
   }
-  // The Shashati logo mark is green, so other colours are made by turning its hue from green (greys and cream:
+  // The Vizta logo mark is violet, so other colours are made by turning its hue from violet (greys and cream:
   // grey tones). Used for the logo in the top bar; the bar between the English and Arabic name takes --mark-color.
   function markFilter(hex) {
     if (!hexOk(normHex(hex))) return 'none';
     var c = hexHsl(hex);
     if (c.s < 0.15 || c.l > 0.85) return 'grayscale(1) brightness(' + (0.6 + c.l * 1.2).toFixed(2) + ')';
-    var dh = ((c.h - 142) % 360 + 360) % 360;
+    var dh = ((c.h - 252) % 360 + 360) % 360;
     return 'hue-rotate(' + Math.round(dh) + 'deg) saturate(' + (0.8 + c.s * 0.4).toFixed(2) + ') brightness(' + (0.6 + c.l * 0.9).toFixed(2) + ')';
   }
   /* The phone page follows the screen: the profile's colours inside the app, Vulture blue and white on
@@ -7031,8 +7080,17 @@
   }
   // The update log (Settings > About), newest first. After an update a note points to it once.
   var CHANGES = [
-    ['3.35.0', 'Shashati now opens more kinds of sign-in, not only Xtream \u2014 paste a link, use an M3U playlist, and add a TV guide.', '\u0634\u0627\u0634\u062a\u064a \u0635\u0627\u0631 \u064a\u0641\u062a\u062d \u0623\u0646\u0648\u0627\u0639 \u062f\u062e\u0648\u0644 \u0623\u0643\u062b\u0631 \u0645\u0648 \u0628\u0633 Xtream \u2014 \u0627\u0644\u0635\u0642 \u0631\u0627\u0628\u0637\u060c \u0623\u0648 \u0627\u0633\u062a\u062e\u062f\u0645 \u0642\u0627\u0626\u0645\u0629 M3U\u060c \u0648\u062a\u0642\u062f\u0631 \u062a\u0636\u064a\u0641 \u062f\u0644\u064a\u0644 \u0627\u0644\u0642\u0646\u0648\u0627\u062a.', [
-        ['Paste a link', '\u0627\u0644\u0635\u0642 \u0631\u0627\u0628\u0637', 'If your provider gives you a link, paste it on the sign-in screen and Shashati sets it up.', '\u0625\u0630\u0627 \u0639\u0637\u0627\u0643 \u0627\u0644\u0645\u0632\u0648\u0651\u062f \u0631\u0627\u0628\u0637\u060c \u0627\u0644\u0635\u0642\u0647 \u0641\u064a \u0634\u0627\u0634\u0629 \u0627\u0644\u062f\u062e\u0648\u0644 \u0648\u0634\u0627\u0634\u062a\u064a \u064a\u0631\u062a\u0651\u0628\u0647 \u0644\u0643.'],
+    ['3.37.0', 'Polish across the app: the violet look reaches every corner, rows are tidier, and a new tall layout on PC.',
+      '\u0644\u0645\u0633\u0627\u062a \u0641\u064a \u0643\u0644 \u0645\u0643\u0627\u0646: \u0627\u0644\u0644\u0648\u0646 \u0627\u0644\u0628\u0646\u0641\u0633\u062c\u064a \u0648\u0635\u0644 \u0644\u0643\u0644 \u0632\u0627\u0648\u064a\u0629\u060c \u0627\u0644\u0635\u0641\u0648\u0641 \u0635\u0627\u0631\u062a \u0623\u0631\u062a\u0628\u060c \u0648\u062a\u062e\u0637\u064a\u0637 \u0637\u0648\u0644\u064a \u062c\u062f\u064a\u062f \u0639\u0644\u0649 \u0627\u0644\u0643\u0645\u0628\u064a\u0648\u062a\u0631.', [
+        ['Violet everywhere', '\u0628\u0646\u0641\u0633\u062c\u064a \u0641\u064a \u0643\u0644 \u0645\u0643\u0627\u0646', 'The opening screen and the new-profile picture now match the violet look.', '\u0634\u0627\u0634\u0629 \u0627\u0644\u0628\u062f\u0627\u064a\u0629 \u0648\u0635\u0648\u0631\u0629 \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u062c\u062f\u064a\u062f \u0635\u0627\u0631\u062a \u0628\u0646\u0641\u0633 \u0627\u0644\u0644\u0648\u0646 \u0627\u0644\u0628\u0646\u0641\u0633\u062c\u064a.'],
+        ['Top 10 fits', '\u0627\u0644\u0639\u0634\u0631\u0629 \u0627\u0644\u0623\u0648\u0627\u0626\u0644 \u062a\u0638\u0647\u0631 \u0643\u0627\u0645\u0644\u0629', 'The Top 10 row shows the full posters and numbers without nudging it up.', '\u0635\u0641 \u0627\u0644\u0639\u0634\u0631\u0629 \u0627\u0644\u0623\u0648\u0627\u0626\u0644 \u064a\u0639\u0631\u0636 \u0627\u0644\u0645\u0644\u0635\u0642\u0627\u062a \u0648\u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0643\u0627\u0645\u0644\u0629 \u0628\u062f\u0648\u0646 \u0645\u0627 \u062a\u062d\u0631\u0643\u0647 \u0644\u0641\u0648\u0642.'],
+        ['Type your city', '\u0627\u0643\u062a\u0628 \u0645\u062f\u064a\u0646\u062a\u0643', 'For prayer times you can type your city as \u201cCity, Country\u201d instead of only picking from a list.', '\u0644\u0645\u0648\u0627\u0642\u064a\u062a \u0627\u0644\u0635\u0644\u0627\u0629 \u062a\u0642\u062f\u0631 \u062a\u0643\u062a\u0628 \u0645\u062f\u064a\u0646\u062a\u0643 \u0628\u0635\u064a\u063a\u0629 \u201c\u0627\u0644\u0645\u062f\u064a\u0646\u0629\u060c \u0627\u0644\u062f\u0648\u0644\u0629\u201d \u0628\u062f\u0644 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631 \u0645\u0646 \u0642\u0627\u0626\u0645\u0629 \u0628\u0633.'],
+        ['Tall layout on PC', '\u062a\u062e\u0637\u064a\u0637 \u0637\u0648\u0644\u064a \u0639\u0644\u0649 \u0627\u0644\u0643\u0645\u0628\u064a\u0648\u062a\u0631', 'On a computer, make the window tall and the app switches to a phone-shaped layout \u2014 good for a vertical monitor.', '\u0639\u0644\u0649 \u0627\u0644\u0643\u0645\u0628\u064a\u0648\u062a\u0631\u060c \u062e\u0644\u0651\u0650 \u0627\u0644\u0646\u0627\u0641\u0630\u0629 \u0637\u0648\u064a\u0644\u0629 \u0648\u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u064a\u062a\u062d\u0648\u0651\u0644 \u0644\u062a\u062e\u0637\u064a\u0637 \u0639\u0644\u0649 \u0634\u0643\u0644 \u062c\u0648\u0627\u0644 \u2014 \u0645\u0646\u0627\u0633\u0628 \u0644\u0644\u0634\u0627\u0634\u0629 \u0627\u0644\u0639\u0645\u0648\u062f\u064a\u0629.']
+      ]],
+    ['3.36.0', 'A fresh new look: the app is now called Vizta, with a new violet colour and a new logo.',
+      'حلّة جديدة: التطبيق صار اسمه Vizta، بلون بنفسجي جديد وشعار جديد.'],
+    ['3.35.0', 'Vizta now opens more kinds of sign-in, not only Xtream \u2014 paste a link, use an M3U playlist, and add a TV guide.', 'Vizta \u0635\u0627\u0631 \u064a\u0641\u062a\u062d \u0623\u0646\u0648\u0627\u0639 \u062f\u062e\u0648\u0644 \u0623\u0643\u062b\u0631 \u0645\u0648 \u0628\u0633 Xtream \u2014 \u0627\u0644\u0635\u0642 \u0631\u0627\u0628\u0637\u060c \u0623\u0648 \u0627\u0633\u062a\u062e\u062f\u0645 \u0642\u0627\u0626\u0645\u0629 M3U\u060c \u0648\u062a\u0642\u062f\u0631 \u062a\u0636\u064a\u0641 \u062f\u0644\u064a\u0644 \u0627\u0644\u0642\u0646\u0648\u0627\u062a.', [
+        ['Paste a link', '\u0627\u0644\u0635\u0642 \u0631\u0627\u0628\u0637', 'If your provider gives you a link, paste it on the sign-in screen and Vizta sets it up.', '\u0625\u0630\u0627 \u0639\u0637\u0627\u0643 \u0627\u0644\u0645\u0632\u0648\u0651\u062f \u0631\u0627\u0628\u0637\u060c \u0627\u0644\u0635\u0642\u0647 \u0641\u064a \u0634\u0627\u0634\u0629 \u0627\u0644\u062f\u062e\u0648\u0644 \u0648Vizta \u064a\u0631\u062a\u0651\u0628\u0647 \u0644\u0643.'],
         ['M3U playlists', '\u0642\u0648\u0627\u0626\u0645 M3U', 'Open a standard M3U or M3U8 playlist, with or without a provider account.', '\u0627\u0641\u062a\u062d \u0642\u0627\u0626\u0645\u0629 M3U \u0623\u0648 M3U8 \u0639\u0627\u062f\u064a\u0629\u060c \u0645\u0639 \u062d\u0633\u0627\u0628 \u0645\u0632\u0648\u0651\u062f \u0623\u0648 \u0628\u062f\u0648\u0646\u0647.'],
         ['Add a TV guide', '\u0623\u0636\u0641 \u062f\u0644\u064a\u0644 \u0627\u0644\u0642\u0646\u0648\u0627\u062a', 'Point to an XMLTV guide to see what\'s on now and next.', '\u062d\u0637 \u0631\u0627\u0628\u0637 \u062f\u0644\u064a\u0644 XMLTV \u0639\u0634\u0627\u0646 \u062a\u0634\u0648\u0641 \u0627\u0644\u0644\u064a \u0645\u0639\u0631\u0648\u0636 \u0627\u0644\u062d\u064a\u0646 \u0648\u0627\u0644\u0644\u064a \u0628\u0639\u062f\u0647.']
       ]],
@@ -7059,12 +7117,12 @@
       ]],
     ['3.32.0', 'Every show and movie is back on its own page, the way it was before 3.31. Spin-offs and their movies are listed separately again.',
       'كل مسلسل وفيلم رجع لصفحته الخاصة مثل قبل 3.31. الأعمال المتفرعة وأفلامها صارت تظهر منفصلة من جديد.'],
-    ['3.30.0', 'Your Year on Shashati has sound: each show\'s and film\'s own theme, and Shashati\'s own music for the rest. A Sound button turns it off.',
-      'ملخص سنتك في شاشتي صار فيه صوت: شارة كل مسلسل وفيلم، وموسيقى شاشتي لبقية الشرائح. زر الصوت يطفيه.'],
-    ['3.29.0', 'Arabic can speak to each profile as a man or a woman (Settings > Language). Your Year on Shashati has new lines, different for every profile.',
+    ['3.30.0', 'Your Year on Vizta has sound: each show\'s and film\'s own theme, and Vizta\'s own music for the rest. A Sound button turns it off.',
+      'ملخص سنتك في Vizta صار فيه صوت: شارة كل مسلسل وفيلم، وموسيقى Vizta لبقية الشرائح. زر الصوت يطفيه.'],
+    ['3.29.0', 'Arabic can speak to each profile as a man or a woman (Settings > Language). Your Year on Vizta has new lines, different for every profile.',
       'العربية تخاطب كل ملف بصيغة المذكر أو المؤنث (الإعدادات > اللغة). وملخص سنتك فيه عبارات جديدة تختلف من ملف لملف.'],
-    ['3.28.0', 'Match events, goal alerts for your teams, sleep timer, Pick for Me, prayer times and Ramadan, copying profiles to another TV, and Your Year on Shashati.',
-      'أحداث المباريات، تنبيهات أهداف فرقك، مؤقت النوم، اختر لي، أوقات الصلاة ورمضان، نسخ الملفات لتلفزيون آخر، وملخص سنتك في شاشتي.']
+    ['3.28.0', 'Match events, goal alerts for your teams, sleep timer, Pick for Me, prayer times and Ramadan, copying profiles to another TV, and Your Year on Vizta.',
+      'أحداث المباريات، تنبيهات أهداف فرقك، مؤقت النوم، اختر لي، أوقات الصلاة ورمضان، نسخ الملفات لتلفزيون آخر، وملخص سنتك في Vizta.']
   ];
   /* ---------- Guest mode: a profile for visitors. They can watch anything; nothing they do is kept (history, resume
      points, lists, recap, settings), and everything they left behind is cleared when they leave or the app restarts.
@@ -7620,6 +7678,10 @@
         choiceRow('perf', 'high', 'High quality', 'All animations, blur and effects. Best for PCs.') +
         choiceRow('perf', 'smooth', 'Smooth', 'Gentler, shorter animations. Good if movement feels jumpy.') +
         choiceRow('perf', 'lite', 'Light (for budget TVs)', 'Turns off heavy effects and loads less at once, so older or cheaper TVs stay fast.') + '</div>' +
+        (IS_PC ? '<div class="gtitle">Window layout</div><div class="group">' +
+          choiceRow('pcLayout', 'wide', 'Wide (normal)', 'The usual side-by-side layout, best for a normal monitor.') +
+          choiceRow('pcLayout', 'tall', 'Tall (portrait)', 'A phone-shaped layout for a tall, narrow window \u2014 good for a vertical monitor or a window tucked to the side.') +
+          '</div><div class="gfoot">The layout follows the window shape, so you can also just drag the window tall and it will switch on its own.</div>' : '') +
         '<div class="gtitle">Controls</div><div class="group"><div class="grow" style="padding:1rem 1.3rem;line-height:1.6;color:var(--text2)">' +
         'Works with any TV remote (arrows, OK, Back, play/pause, channel up/down and number keys), the LG Magic Remote pointer, a mouse, a keyboard, a game controller, or your phone (Phone &amp; Remote). ' +
         'Keyboard: arrows move, Enter selects, Esc or Backspace goes back' + (IS_PC ? ', F is full screen' : '') + '.</div></div>';
@@ -7780,6 +7842,12 @@
     if (setting(k) === v) return;
     setSetting(k, v);
     if (k === 'perf') { applyPerf(); toast(v === 'lite' ? 'Light mode is on' : v === 'tv' ? 'TV mode is on' : v === 'smooth' ? 'Smooth mode is on' : v === 'high' ? 'High quality is on' : 'Automatic mode is on'); }
+    if (k === 'pcLayout') {
+      var wasVert = document.documentElement.classList.contains('vert');
+      pcResize(v === 'tall'); scale();
+      // If the window couldn't actually change shape, say so instead of leaving the choice looking stuck.
+      setTimeout(function () { if (document.documentElement.classList.contains('vert') === wasVert) toast(v === 'tall' ? 'Drag the window\u2019s side to make it tall \u2014 the layout follows.' : 'Drag the window wider \u2014 the layout follows.', 4000); }, 260);
+    }
     drawSettings();
     var again = $('[data-act="cfgPick"][data-k="' + k + '"][data-v="' + v + '"]'); if (again) again.focus();
     if (k === 'gender') toast(v === 'f' ? arOr('Arabic will speak to this profile as a woman', 'ستخاطبك العربية بصيغة المؤنث') : arOr('Arabic will speak to this profile as a man', 'ستخاطبك العربية بصيغة المذكر'), 4000);
@@ -7934,6 +8002,11 @@
     var fn = ACT[el.getAttribute('data-act')];
     if (fn) { e.preventDefault(); fn(el, S.lists[el.getAttribute('data-l')], +el.getAttribute('data-i')); }
   });
+  // No browser right-click menu or image drag inside the app (it shouldn't feel like Edge/Bing); the fields you type
+  // into keep their menu so you can still paste a login or a link.
+  function inField(t) { return !!(t && t.closest && t.closest('input, textarea, [contenteditable="true"]')); }
+  document.addEventListener('contextmenu', function (e) { if (!inField(e.target)) e.preventDefault(); });
+  document.addEventListener('dragstart', function (e) { if (!inField(e.target)) e.preventDefault(); });
   document.addEventListener('error', function (e) {
     var t = e.target;
     if (!t || t.tagName !== 'IMG') return;
@@ -10538,8 +10611,28 @@
   }
 
   /* ---------- scale UI to the screen ---------- */
-  function scale() { document.documentElement.style.fontSize = Math.max(12, Math.min(24, window.innerWidth / 100)) * (document.body && document.body.classList.contains('easy') ? 1.18 : 1) + 'px'; }
+  function scale() {
+    // PC vertical (portrait) mode: when the window is taller than wide, reflow to a phone-shaped layout
+    // and base the text on a smaller divisor so it stays readable in a narrow window. TVs never go vertical.
+    var vert = IS_PC && window.innerHeight > window.innerWidth * 1.02;
+    document.documentElement.classList.toggle('vert', vert);
+    var base = vert ? Math.max(13, Math.min(22, window.innerWidth / 55)) : Math.max(12, Math.min(24, window.innerWidth / 100));
+    document.documentElement.style.fontSize = base * (document.body && document.body.classList.contains('easy') ? 1.18 : 1) + 'px';
+  }
   window.addEventListener('resize', scale); scale();
+  // "Tall (portrait)" layout preference (device-wide, PC only): best-effort resize the app window.
+  // The .vert layout always follows the real window shape, so if the window can't be resized the user
+  // can still just drag it tall. Runs once on boot when the saved preference is "tall".
+  function pcResize(tall) {
+    if (!IS_PC) return;
+    try {
+      if (tall) window.resizeTo(Math.max(420, Math.round(screen.availHeight * 0.58)), Math.max(640, screen.availHeight - 40));
+      else window.resizeTo(1600, 900);
+    } catch (e) {}
+    setTimeout(scale, 60);
+  }
+  if (IS_PC && !CFG.pcLayout) CFG.pcLayout = 'wide';
+  if (IS_PC && CFG.pcLayout === 'tall') setTimeout(function () { pcResize(true); }, 300);
 
   /* ---------- demo data (free test streams) ---------- */
   var Demo = (function () {

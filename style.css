@@ -26,7 +26,10 @@
   --brand: "Bebas Neue", "Arial Narrow", Impact, sans-serif;
 }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; -webkit-user-select: none; -moz-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* The app shouldn't feel like a web browser: no text selection, drag or copy outside the fields you type into. */
+input, textarea, [contenteditable="true"] { -webkit-user-select: text; -moz-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; user-drag: none; }
 body { font-family: var(--font); -webkit-font-smoothing: antialiased; }
 button, input { font-family: inherit; }
 ::-webkit-scrollbar { width: 0; height: 0; }
@@ -638,7 +641,34 @@ html[lang="ar"] body { font-family: "IBM Plex Sans Arabic", var(--font); }
 .rpgrid { display: flex; flex-wrap: wrap; }
 .rpgrid .rpcard { margin: 0 .6rem 1.4rem 0; }
 
+/* ---------- PC vertical (portrait) mode: reflow the wide layout for a tall, narrow window ---------- */
+html.vert #topbar { padding: 0 1.1rem; height: 4rem; }
+html.vert .brand { margin-right: 1.1rem; }
+html.vert .brand .wordmark { font-size: 1.7rem; }
+html.vert #nav { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; }
+html.vert #nav::-webkit-scrollbar { display: none; }
+html.vert .navb { margin-right: 1rem; }
+html.vert .tb-right .navb { margin-left: .8rem; }
+html.vert .billboard { height: 56vh; min-height: 22rem; }
+html.vert .bb-bg { left: 0; -webkit-mask-image: none; mask-image: none; background-position: center 18%; }
+html.vert .bb-poster { display: none; }
+html.vert .bb-shade { background: linear-gradient(to top, var(--bg) 0%, rgba(8,10,11,.55) 26%, transparent 52%); }
+html.vert .bb-content { left: 1.1rem; right: 1.1rem; width: auto; max-width: none; bottom: 14%; }
+html.vert .bb-title { font-size: 2.8rem; }
+html.vert .bb-plot { max-width: none; -webkit-line-clamp: 3; }
+html.vert .rows { margin-top: -4vh; }
+html.vert .hrow h2 { margin: 0 0 .5rem 1.1rem; }
+[dir="rtl"] html.vert .hrow h2 { margin: 0 1.1rem .5rem 0; }
+html.vert .hscroll { padding: 1rem 1.1rem 1.4rem; scroll-padding: 0 1.1rem; }
+html.vert .t10row .hscroll { padding-bottom: 4.6rem; }
+html.vert .scroller, html.vert .set-body, html.vert .as-box { padding-left: 0; padding-right: 0; }
+
 /* ---------- Top 10 (big numbers) ---------- */
+/* The rank numeral dips 1.6rem below the poster; .hscroll's overflow-x:auto forces overflow-y to
+   clip, so without extra room the numeral's base was cut and the row gained a stray vertical scroll
+   (you had to nudge it up to see the posters). Give the Top 10 strip enough foot room to hold the
+   numeral, so nothing clips and the row never scrolls vertically. */
+.t10row .hscroll { padding-bottom: 4.6rem; }
 .t10 { position: relative; width: 15rem !important; }
 .t10-n { position: absolute; left: 0; bottom: -1.6rem; z-index: 0; font-family: var(--font); font-size: 11rem; font-weight: 900; line-height: 1; letter-spacing: -.08em; color: var(--bg); -webkit-text-stroke: .22rem #595959; pointer-events: none; }
 .t10 .poster { position: relative; z-index: 1; width: 10.4rem; margin-left: 4.6rem; }
@@ -780,7 +810,7 @@ html[lang="ar"] body { font-family: "IBM Plex Sans Arabic", var(--font); }
 .pf-opt b { display: block; font-size: 1rem; }
 .pf-opt span:not(.switch) { display: block; margin-top: .15rem; font-size: .82rem; color: var(--text3); }
 .pf-opt:focus { outline: none; box-shadow: 0 0 0 .18rem #fff; }
-.pf-pin { letter-spacing: .5em; }
+.pf-pin { letter-spacing: .5em; -webkit-text-security: disc; text-security: disc; }
 .pin { text-align: center; }
 .pin.shake { animation: shake .4s; }
 @keyframes shake { 20%, 60% { transform: translateX(-.6rem); } 40%, 80% { transform: translateX(.6rem); } }
@@ -823,10 +853,10 @@ html[lang="ar"] body { font-family: "IBM Plex Sans Arabic", var(--font); }
 [data-theme="thmanyah"] { --glow: #3a3428; --glow2: #26221a; --glow-a: rgba(239,227,200,.22); --glow-b: rgba(239,227,200,.08); }
 [data-theme="apple"] { --glow: #2c2c2e; --glow2: #1c1c1e; --glow-a: rgba(255,255,255,.16); --glow-b: rgba(255,255,255,.06); }
 [data-theme="netflix"] { --glow: #4a0a0e; --glow-a: rgba(229,9,20,.45); }
-/* Vulture Blue: the original blue logo colours */
-[data-theme="vblue"] { --bg: #07140d; --black: #030a06; --card: #0e2318; --card2: #132e20; --line: #1d4430; --red: #22c35e; --red-dark: #149a4a; --on-red: #fff;
-  --logo-red: #ffffff; --logo-filter: none; --text2: #cfe8d9; --text3: #9fc4ae;
-  --glow: #0c3a22; --glow2: #082a18; --glow-a: rgba(34,195,94,.36); --glow-b: rgba(34,195,94,.13); }
+/* Vizta Violet: the signature royal-purple logo colours */
+[data-theme="vblue"] { --bg: #080a0b; --black: #050607; --card: #15181b; --card2: #1d2125; --line: #2a2f34; --red: #7c5cff; --red-dark: #5b3ee6; --on-red: #0c0a12;
+  --logo-red: #ffffff; --logo-filter: none; --text2: #c7c2d6; --text3: #9a95ab;
+  --glow: #241a5a; --glow2: #180f40; --glow-a: rgba(124,92,255,.36); --glow-b: rgba(124,92,255,.13); }
 
 /* Kids themes: bright and friendly, only offered to kids profiles */
 [data-theme="kocean"] { --bg: #0d3b7a; --black: #082a59; --card: #154a93; --card2: #1d58a8; --line: #2a68ba; --red: #ffd23f; --red-dark: #f0bd17; --on-red: #1b1300;
@@ -1403,10 +1433,10 @@ html.tv .hrow h2, html.tv .pagehead h1, html.tv #topbar .navb, html.lite .hrow h
 /* ===== Shashati brand (Dec 2026) ===== */
 /* The wordmark as in the logo design: "Shashati | شاشتي", IBM Plex Sans Arabic Bold, a green bar between. */
 .wordmark.duo { display: inline-flex; align-items: center; gap: .32em; font-family: "IBM Plex Sans Arabic", var(--font), sans-serif; font-weight: 700; letter-spacing: 0; font-size: 1.75rem; color: #fff; }
-.wordmark.duo .wm-bar { flex: none; display: inline-block; width: .13em; height: 1.05em; border-radius: .06em; background: linear-gradient(#3fd36f, #0a8a45); }
+.wordmark.duo .wm-bar { flex: none; display: inline-block; width: .13em; height: 1.05em; border-radius: .06em; background: linear-gradient(#9b82ff, #5b3ee6); }
 /* Inside a profile the bar and the logo mark take the look's colour (set by app.js as --mark-color / --mark-filter).
    "Who's watching?" and sign-in keep the brand green. */
-#app .wordmark.duo .wm-bar { background: var(--mark-color, #22c35e); }
+#app .wordmark.duo .wm-bar { background: var(--mark-color, #7c5cff); }
 #app .brand img, #app .kicker img { filter: var(--mark-filter, none) !important; }
 .wordmark.duo .wm-ar { line-height: 1; }
 .brand .wordmark.duo { font-size: 1.55rem; }
@@ -1422,10 +1452,10 @@ html.tv .hrow h2, html.tv .pagehead h1, html.tv #topbar .navb, html.lite .hrow h
    starts the slide aside, swells the glow and sends a soft glint over the mark; then "Shashati" writes in left to right
    and "شاشتي" right to left behind soft, feathered edges while the chord blooms. Same timings as the preview video.
    --sx (set by intro.js) shifts the lockup so the mark starts at the centre of the screen. */
-#intro.adult.brand2 { background: radial-gradient(circle at 50% 46%, #0b2a19 0%, #040b07 52%, #000 100%) !important; }
+#intro.adult.brand2 { background: radial-gradient(circle at 50% 46%, #2a1c66 0%, #0c0818 52%, #000 100%) !important; }
 #intro .s-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-#intro .s-glow { position: absolute; left: 50%; top: 50%; width: 90vh; height: 90vh; margin: -45vh 0 0 -45vh; border-radius: 50%; background: radial-gradient(circle, rgba(34,195,94,.30) 0%, rgba(34,195,94,.10) 38%, transparent 68%); opacity: 0; animation: s6Glow .85s .5s ease-out both; }
-#intro .s-glow::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(60,220,120,.28) 0%, rgba(34,195,94,.08) 40%, transparent 66%); opacity: 0; animation: s6Pulse .8s 1.15s ease-in-out both; }
+#intro .s-glow { position: absolute; left: 50%; top: 50%; width: 90vh; height: 90vh; margin: -45vh 0 0 -45vh; border-radius: 50%; background: radial-gradient(circle, rgba(124,92,255,.30) 0%, rgba(124,92,255,.10) 38%, transparent 68%); opacity: 0; animation: s6Glow .85s .5s ease-out both; }
+#intro .s-glow::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(150,120,255,.28) 0%, rgba(124,92,255,.08) 40%, transparent 66%); opacity: 0; animation: s6Pulse .8s 1.15s ease-in-out both; }
 #intro .s-lock { position: relative; z-index: 2; display: flex; align-items: center; transform: translateX(var(--sx, 0)); animation: s6Slide .7s 1.35s cubic-bezier(.45,0,.25,1) both; }
 #intro .s-mark { position: relative; width: 25.4vh; height: 32vh; flex: none; }
 #intro .s-full { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: s6Mark .85s .2s cubic-bezier(.16,1,.3,1) both; }
@@ -1437,8 +1467,8 @@ html.tv .hrow h2, html.tv .pagehead h1, html.tv #topbar .navb, html.lite .hrow h
 #intro .s-word { display: flex; align-items: center; margin-left: 5.5vh; height: 14.4vh; }
 #intro .s-word img { display: block; height: 14.4vh; }
 #intro .s-clip { display: block; overflow: hidden; flex: none; }
-#intro .s-en { width: 47.3vh; animation: s6ClipL .7s 1.6s cubic-bezier(.4,0,.2,1) both; }
-#intro .s-en img { width: 47.3vh; animation: s6InL .7s 1.6s cubic-bezier(.4,0,.2,1) both; }
+#intro .s-en { width: 40.4vh; animation: s6ClipL .7s 1.6s cubic-bezier(.4,0,.2,1) both; } /* intro-en.png is 996x355 ("Vizta"); 40.4vh = 14.4vh x 2.806 keeps its aspect */
+#intro .s-en img { width: 40.4vh; animation: s6InL .7s 1.6s cubic-bezier(.4,0,.2,1) both; }
 #intro .s-ar { width: 41.7vh; animation: s6ClipR .7s 2.1s cubic-bezier(.4,0,.2,1) both; }
 #intro .s-ar img { width: 41.7vh; animation: s6InR .7s 2.1s cubic-bezier(.4,0,.2,1) both; }
 #intro .s-word .s-bar { flex: none; width: 4.96vh; transform: scaleY(0); animation: s6Bar .3s 2.05s cubic-bezier(.3,1.4,.5,1) both; }
@@ -1466,7 +1496,7 @@ html.tv .hrow h2, html.tv .pagehead h1, html.tv #topbar .navb, html.lite .hrow h
 html[data-theme]:not([data-theme^="k"]) { --bg: #080a0b; --black: #050607; --card: #15181b; --card2: #1d2125; --line: #2a2f34;
   --btn: #23282d; --text: #f5f5f5; --text2: #9ca3af; --text3: #868c95;
   --glow: #080a0b; --glow2: #080a0b; --glow-a: transparent; --glow-b: transparent; }
-html[data-theme="vblue"] { --red: #56c96b; --red-dark: #149447; --on-red: #06140b; }
+html[data-theme="vblue"] { --red: #7c5cff; --red-dark: #5b3ee6; --on-red: #0c0a12; }
 html[data-theme]:not([data-theme^="k"]) body, html[data-theme]:not([data-theme^="k"]) #app { background: #080a0b; }
 
 /* Buttons: white primary, quiet secondary, a clear ring for the remote */
@@ -1605,7 +1635,10 @@ html[data-theme] #topbar { -webkit-backdrop-filter: none; backdrop-filter: none;
 .set-h3 { margin: 0 0 .8rem; font-size: 1.3rem; font-weight: 600; }
 .gtitle { margin: 1.8rem 0 .6rem; font-size: 1.3rem; font-weight: 600; color: var(--text); }
 .group { overflow: visible; background: none; border-radius: 0; }
-.grow { min-height: 3.2rem; margin-bottom: .3rem; padding: 0 1.1rem; font-size: 1.1rem; background: #15181b; border-bottom: 0; border-radius: var(--r-sm); }
+.grow { min-height: 3.2rem; margin-bottom: .3rem; padding: 0 1.1rem; font-size: 1.1rem; background: #15181b; border-bottom: 0; border-radius: var(--r-sm); transition: background .15s; }
+/* Every row lights up under the pointer, even the ones that only show information and can't be clicked. */
+#app .grow:hover { background: #272c32; }
+#app .grow.f:focus:hover { background: #f5f5f5; }
 .grow .k { color: var(--text); }
 .grow .v { color: var(--text2); }
 .grow .v.good, .grow .v.warn, .grow .v.bad { font-weight: 600; }
@@ -1748,10 +1781,10 @@ html[data-theme] #topbar { -webkit-backdrop-filter: none; backdrop-filter: none;
 .move-code b { font-size: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .03em; direction: ltr; unicode-bidi: isolate; }
 .move-note { font-size: .95rem; }
 
-/* ===== Your Year on Shashati ===== */
-/* Your Year on Shashati: plain dark page, text on the start side, one visual from the viewer's own year on the other.
+/* ===== Your Year on Vizta ===== */
+/* Your Year on Vizta: plain dark page, text on the start side, one visual from the viewer's own year on the other.
    The accent (--red) marks only the one thing that matters on each slide; the wordmark's bar is the signature. */
-#yr { --red: #22c35e; --mark-filter: none; position: fixed; inset: 0; z-index: 60; background: #080a0b; display: flex; flex-direction: column; padding: 3rem 6rem; color: var(--text); }
+#yr { --red: #7c5cff; --mark-filter: none; position: fixed; inset: 0; z-index: 60; background: #080a0b; display: flex; flex-direction: column; padding: 3rem 6rem; color: var(--text); }
 #yr[hidden] { display: none; }
 .yr-prog { display: flex; gap: .5rem; }
 .yr-prog i { flex: 1; height: .25rem; border-radius: .25rem; background: rgba(245,245,245,.1); }

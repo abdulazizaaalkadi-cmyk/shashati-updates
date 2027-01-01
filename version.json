@@ -1,15 +1,15 @@
 {
-  "version": "3.35.0",
+  "version": "3.37.0",
   "shell": 1,
-  "notes": "Paste-a-link, M3U playlists and an XMLTV guide.",
+  "notes": "A violet refresh throughout, tidier rows, type-to-find your city, and a new tall layout on PC.",
   "files": {
     "app.js": {
-      "size": 829922,
-      "hash": "6bdd20ddabd19357"
+      "size": 850791,
+      "hash": "100b2f389c952bb0"
     },
     "style.css": {
-      "size": 165715,
-      "hash": "ff2ee5f8b81757f4"
+      "size": 170229,
+      "hash": "19c0ce03bde7a8e3"
     }
   }
 }
